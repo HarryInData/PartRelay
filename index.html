@@ -20,7 +20,7 @@ if(typeof document!=='undefined'){
  const node=(tag,value,cls)=>{let n=document.createElement(tag);if(value!==undefined)n.textContent=value;if(cls)n.className=cls;return n};
  let drafts=[];try{const data=JSON.parse(localStorage.getItem(key)||'[]');if(Array.isArray(data))drafts=data.filter(x=>x&&typeof x.message==='string'&&typeof x.id==='string')}catch{}
  function save(){try{localStorage.setItem(key,JSON.stringify(drafts));return true}catch{return false}}
- function showDrafts(){const box=el('drafts');box.replaceChildren();if(!drafts.length){box.append(node('p','No requests drafted yet.'));return} const list=node('ul');for(const d of drafts){const item=node('li',d.message),remove=node('button','Remove');remove.type='button';remove.onclick=()=>{drafts=drafts.filter(x=>x.id!==d.id);save();showDrafts()};item.append(remove);list.append(item)}box.append(list)}
+ function showDrafts(){const box=el('drafts');box.replaceChildren();if(!drafts.length){box.append(node('p','No requests drafted yet.'));return} const list=node('ul');for(const d of drafts){const item=node('li',d.message),remove=node('button','Remove');remove.type='button';remove.setAttribute('aria-label','Remove draft: '+d.message);remove.onclick=()=>{drafts=drafts.filter(x=>x.id!==d.id);save();showDrafts()};item.append(remove);list.append(item)}box.append(list)}
  function search(){
   const qty=Number(el('qty').value), origin=el('zone').value, r=lookup(el('part').value,origin,qty);
   root.replaceChildren();
