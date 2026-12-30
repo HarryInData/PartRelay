@@ -10,6 +10,7 @@ const normalize = s => String(s).trim().toUpperCase().replace(/[\u2010-\u2015]/g
 function lookup(part,zone,qty){
  if(!Object.hasOwn(travel,zone)||!Number.isInteger(qty)||qty<1||qty>10000)throw new Error('Check origin and quantity.');
  const code=normalize(part);
+ if(code.length>50)throw new Error('Part code must be 50 characters or fewer.');
  const exact=catalog.filter(x=>x.code===code);
  const found=exact.filter(x=>x.age<=120&&x.stock>=qty).map(x=>({...x,eta:travel[zone][x.zone]+x.prep})).sort((a,b)=>a.eta-b.eta||a.age-b.age||a.id.localeCompare(b.id));
  return {code,found,stale:exact.filter(x=>x.age>120).length,low:exact.filter(x=>x.age<=120&&x.stock<qty).length};
