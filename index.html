@@ -6,7 +6,7 @@
 {id:'B-07',vendor:'LineSupply (demo)',zone:'Butibori',code:'A42',name:'A-section V-belt',stock:6,prep:9,age:70},
 {id:'H-21',vendor:'Forge Depot (demo)',zone:'Hingna',code:'6205-2RS',name:'Sealed ball bearing',stock:25,prep:0,age:150}];
 const travel={Hingna:{Hingna:12,Butibori:37,Kalmeshwar:44},Butibori:{Hingna:37,Butibori:10,Kalmeshwar:63},Kalmeshwar:{Hingna:44,Butibori:63,Kalmeshwar:11}};
-const normalize = s => String(s).trim().toUpperCase().replace(/[\u2010-\u2015]/g,'-').replace(/\s*-\s*/g,'-');
+const normalize = s => String(s).normalize('NFKC').trim().toUpperCase().replace(/[\u2010-\u2015\u2212]/g,'-').replace(/\s*-\s*/g,'-');
 function lookup(part,zone,qty){
  if(!Object.hasOwn(travel,zone)||!Number.isInteger(qty)||qty<1||qty>10000)throw new Error('Check origin and quantity.');
  const code=normalize(part);
