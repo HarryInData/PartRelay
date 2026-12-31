@@ -5,7 +5,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 
 const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
-const script = html.match(/<script>([\s\S]*?)<\/script>/);
+const script = html.match(/<script>([\\s\\S]*?)<\\/script>/);
 assert.ok(script, 'index.html should contain the application script');
 
 const module = { exports: {} };
@@ -14,7 +14,7 @@ const { normalize, isValidListing } = module.exports;
 
 test('normalizes Unicode hyphen and dash variants to ASCII hyphens', () => {
   for (const dash of ['‐', '‑', '‒', '–', '—', '−', '﹣', '－']) {
-    assert.equal(normalize(\`6205\${dash}2RS\`), '6205-2RS', \`dash U+\${dash.codePointAt(0).toString(16).toUpperCase()} should normalize\`);
+    assert.equal(normalize('6205' + dash + '2RS'), '6205-2RS', 'dash U+' + dash.codePointAt(0).toString(16).toUpperCase() + ' should normalize');
   }
 });
 
@@ -25,6 +25,7 @@ test('normalizes surrounding and repeated whitespace around separators', () => {
 test('preserves meaningful part-code suffixes', () => {
   assert.notEqual(normalize('6205-2RS'), normalize('6205-ZZ'));
 });
+
 test('rejects negative and non-finite stock ages', () => {
   assert.equal(isValidListing({ age: -1, stock: 2 }), false);
   assert.equal(isValidListing({ age: NaN, stock: 2 }), false);
