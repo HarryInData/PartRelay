@@ -10,7 +10,7 @@ assert.ok(script, 'index.html should contain the application script');
 
 const module = { exports: {} };
 vm.runInNewContext(script[1], { module, exports: module.exports });
-const { normalize } = module.exports;
+const { normalize, isValidListing } = module.exports;
 
 test('normalizes Unicode hyphen and dash variants to ASCII hyphens', () => {
   for (const dash of ['‐', '‑', '‒', '–', '—', '−', '﹣', '－']) {
@@ -24,4 +24,19 @@ test('normalizes surrounding and repeated whitespace around separators', () => {
 
 test('preserves meaningful part-code suffixes', () => {
   assert.notEqual(normalize('6205-2RS'), normalize('6205-ZZ'));
+});
+test('rejects negative and non-finite stock ages', () => {
+  assert.equal(isValidListing({ age: -1, stock: 2 }), false);
+  assert.equal(isValidListing({ age: NaN, stock: 2 }), false);
+  assert.equal(isValidListing({ age: Infinity, stock: 2 }), false);
+});
+
+test('rejects negative and fractional stock quantities', () => {
+  assert.equal(isValidListing({ age: 10, stock: -1 }), false);
+  assert.equal(isValidListing({ age: 10, stock: 1.5 }), false);
+});
+
+test('accepts non-negative finite age and integer stock metadata', () => {
+  assert.equal(isValidListing({ age: 0, stock: 0 }), true);
+  assert.equal(isValidListing({ age: 120, stock: 3 }), true);
 });
