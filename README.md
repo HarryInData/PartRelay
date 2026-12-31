@@ -20,3 +20,5 @@ PartRelay helps a maintenance team find the exact industrial spare it needs with
 
 This is a demonstration, not a real supplier inventory or ordering service.
 
+## Local draft storage
+Pickup-request drafts are stored in this browser on this device; they are not synchronized, submitted to suppliers, or used to reserve stock. The app accepts only draft records with a non-empty ID and message, ignores malformed or duplicate records when loading, and keeps at most 100 drafts. Saving a new draft beyond that limit drops the oldest entry. Removing a draft updates local storage; clearing this site's browser storage also removes the saved drafts.
