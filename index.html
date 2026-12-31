@@ -7,14 +7,16 @@
 {id:'H-21',vendor:'Forge Depot (demo)',zone:'Hingna',code:'6205-2RS',name:'Sealed ball bearing',stock:25,prep:0,age:150}];
 const travel={Hingna:{Hingna:12,Butibori:37,Kalmeshwar:44},Butibori:{Hingna:37,Butibori:10,Kalmeshwar:63},Kalmeshwar:{Hingna:44,Butibori:63,Kalmeshwar:11}};
 const normalize = s => String(s).normalize('NFKC').trim().toUpperCase().replace(/[\u2010-\u2015\u2212]/g,'-').replace(/\s*-\s*/g,'-');
+const isValidListing = x => Number.isFinite(x.age)&&x.age>=0&&Number.isInteger(x.stock)&&x.stock>=0;
 function lookup(part,zone,qty){
  if(!Object.hasOwn(travel,zone)||!Number.isInteger(qty)||qty<1||qty>10000)throw new Error('Check origin and quantity.');
  const code=normalize(part);
  const exact=catalog.filter(x=>x.code===code);
- const found=exact.filter(x=>x.age<=120&&x.stock>=qty).map(x=>({...x,eta:travel[zone][x.zone]+x.prep})).sort((a,b)=>a.eta-b.eta||a.age-b.age||a.id.localeCompare(b.id));
- return {code,found,stale:exact.filter(x=>x.age>120).length,low:exact.filter(x=>x.age<=120&&x.stock<qty).length};
+ const valid=exact.filter(isValidListing);
+ const found=valid.filter(x=>x.age<=120&&x.stock>=qty).map(x=>({...x,eta:travel[zone][x.zone]+x.prep})).sort((a,b)=>a.eta-b.eta||a.age-b.age||a.id.localeCompare(b.id));
+ return {code,found,stale:valid.filter(x=>x.age>120).length,low:valid.filter(x=>x.age<=120&&x.stock<qty).length,invalid:exact.length-valid.length};
 }
-if(typeof module!=='undefined')module.exports={lookup,normalize};
+if(typeof module!=='undefined')module.exports={lookup,normalize,isValidListing};
 if(typeof document!=='undefined'){
  const el=id=>document.getElementById(id), root=el('cards'), key='partrelay-drafts-v1';
  const node=(tag,value,cls)=>{let n=document.createElement(tag);if(value!==undefined)n.textContent=value;if(cls)n.className=cls;return n};
@@ -24,8 +26,8 @@ if(typeof document!=='undefined'){
  function search(){
   const qty=Number(el('qty').value), origin=el('zone').value, r=lookup(el('part').value,origin,qty);
   root.replaceChildren();
-  el('summary').textContent=r.found.length ? [r.found.length+' exact match'+(r.found.length===1?'':'es')+' for '+r.code+' · fastest pickup first.',r.stale? r.stale+' stale listing(s) excluded.':'',r.low? r.low+' below requested quantity.':''].filter(Boolean).join(' ') :
-   'No eligible exact match for '+r.code+'. '+(r.stale?'Stale listings are excluded. ':'')+(r.low?'Fresh listings have insufficient quantity. ':'')+'Check the full suffix, try a smaller quantity, or ask procurement to verify availability.';
+  el('summary').textContent=r.found.length ? [r.found.length+' exact match'+(r.found.length===1?'':'es')+' for '+r.code+' · fastest pickup first.',r.stale? r.stale+' stale listing(s) excluded.':'',r.low? r.low+' below requested quantity.':'',r.invalid? r.invalid+' listing(s) with invalid stock metadata excluded.':''].filter(Boolean).join(' ') :
+   'No eligible exact match for '+r.code+'. '+(r.stale?'Stale listings are excluded. ':'')+(r.low?'Fresh listings have insufficient quantity. ':'')+(r.invalid?'Listings with invalid stock metadata are excluded. ':'')+'Check the full suffix, try a smaller quantity, or ask procurement to verify availability.';
   if(!r.found.length){root.append(node('div','No substitute has been recommended.','empty'));return}
   r.found.forEach((x,i)=>{
    const card=node('article'),details=node('div',undefined,'detail');
