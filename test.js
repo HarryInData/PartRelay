@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const { readFileSync } = require('node:fs');
 const { runInNewContext } = require('node:vm');
 const html = readFileSync(require('node:path').join(__dirname, 'index.html'), 'utf8');
-const script = html.match(/<script>([\\s\\S]*?)<\\/script>/)[1];
+const script = html.match(/<script>([\s\S]*?)<\/script>/)[1];
 const sandbox = { module: { exports: {} } };
 runInNewContext(script, sandbox, { timeout: 1000 });
 const { lookup, normalize, sanitizeDrafts } = sandbox.module.exports;
