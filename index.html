@@ -7,6 +7,14 @@
 {id:'H-21',vendor:'Forge Depot (demo)',zone:'Hingna',code:'6205-2RS',name:'Sealed ball bearing',stock:25,prep:0,age:150}];
 const travel={Hingna:{Hingna:12,Butibori:37,Kalmeshwar:44},Butibori:{Hingna:37,Butibori:10,Kalmeshwar:63},Kalmeshwar:{Hingna:44,Butibori:63,Kalmeshwar:11}};
 const normalize = s => String(s).trim().toUpperCase().replace(/[\u2010-\u2015]/g,'-').replace(/\s*-\s*/g,'-');
+function sanitizeDrafts(value){
+ if(!Array.isArray(value))return[];
+ const seen=new Set();
+ return value.filter(d=>{
+  if(!d||typeof d.id!=='string'||typeof d.message!=='string'||d.id.length>100||d.message.length>500||!/^[A-Za-z0-9:-]+$/.test(d.id)||seen.has(d.id))return false;
+  seen.add(d.id);return true;
+ }).slice(0,50);
+}
 function lookup(part,zone,qty){
  if(!Object.hasOwn(travel,zone)||!Number.isInteger(qty)||qty<1||qty>10000)throw new Error('Check origin and quantity.');
  if(typeof part!=='string'||!part.trim()||part.trim().length>50)throw new Error('Enter a part code between 1 and 50 characters.');
@@ -15,11 +23,10 @@ function lookup(part,zone,qty){
  const found=exact.filter(x=>x.age<=120&&x.stock>=qty).map(x=>({...x,eta:travel[zone][x.zone]+x.prep})).sort((a,b)=>a.eta-b.eta||a.age-b.age||a.id.localeCompare(b.id));
  return {code,found,stale:exact.filter(x=>x.age>120).length,low:exact.filter(x=>x.age<=120&&x.stock<qty).length};
 }
-if(typeof module!=='undefined')module.exports={lookup,normalize};
+if(typeof module!=='undefined')module.exports={lookup,normalize,sanitizeDrafts};
 if(typeof document!=='undefined'){
  const el=id=>document.getElementById(id), root=el('cards'), key='partrelay-drafts-v1';
  const node=(tag,value,cls)=>{let n=document.createElement(tag);if(value!==undefined)n.textContent=value;if(cls)n.className=cls;return n};
- const sanitizeDrafts=value=>{if(!Array.isArray(value))return[];const seen=new Set();return value.filter(d=>{if(!d||typeof d.id!=='string'||typeof d.message!=='string'||d.id.length>100||d.message.length>500||!/^[A-Za-z0-9:-]+$/.test(d.id)||seen.has(d.id))return false;seen.add(d.id);return true}).slice(0,50)};
  let drafts=[];try{drafts=sanitizeDrafts(JSON.parse(localStorage.getItem(key)||'[]'))}catch{}
  function save(){try{localStorage.setItem(key,JSON.stringify(sanitizeDrafts(drafts)));return true}catch{return false}}
  function showDrafts(){const box=el('drafts');box.replaceChildren();if(!drafts.length){box.append(node('p','No requests drafted yet.'));return} const list=node('ul');for(const d of drafts){const item=node('li',d.message),remove=node('button','Remove');remove.type='button';remove.onclick=()=>{drafts=drafts.filter(x=>x.id!==d.id);save();showDrafts()};item.append(remove);list.append(item)}box.append(list)}
