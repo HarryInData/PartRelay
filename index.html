@@ -19,8 +19,9 @@ if(typeof module!=='undefined')module.exports={lookup,normalize};
 if(typeof document!=='undefined'){
  const el=id=>document.getElementById(id), root=el('cards'), key='partrelay-drafts-v1';
  const node=(tag,value,cls)=>{let n=document.createElement(tag);if(value!==undefined)n.textContent=value;if(cls)n.className=cls;return n};
- let drafts=[];try{const data=JSON.parse(localStorage.getItem(key)||'[]');if(Array.isArray(data))drafts=data.filter(x=>x&&typeof x.message==='string'&&typeof x.id==='string')}catch{}
- function save(){try{localStorage.setItem(key,JSON.stringify(drafts));return true}catch{return false}}
+ const sanitizeDrafts=value=>{if(!Array.isArray(value))return[];const seen=new Set();return value.filter(d=>{if(!d||typeof d.id!=='string'||typeof d.message!=='string'||d.id.length>100||d.message.length>500||!/^[A-Za-z0-9:-]+$/.test(d.id)||seen.has(d.id))return false;seen.add(d.id);return true}).slice(0,50)};
+ let drafts=[];try{drafts=sanitizeDrafts(JSON.parse(localStorage.getItem(key)||'[]'))}catch{}
+ function save(){try{localStorage.setItem(key,JSON.stringify(sanitizeDrafts(drafts)));return true}catch{return false}}
  function showDrafts(){const box=el('drafts');box.replaceChildren();if(!drafts.length){box.append(node('p','No requests drafted yet.'));return} const list=node('ul');for(const d of drafts){const item=node('li',d.message),remove=node('button','Remove');remove.type='button';remove.onclick=()=>{drafts=drafts.filter(x=>x.id!==d.id);save();showDrafts()};item.append(remove);list.append(item)}box.append(list)}
  function search(){
   const qty=Number(el('qty').value), origin=el('zone').value;
@@ -36,7 +37,7 @@ if(typeof document!=='undefined'){
    card.append(node('span',i===0?'Fastest pickup':'Exact match','rank'),node('h3',x.code+' · '+x.name),node('p',x.vendor+' · '+x.zone));
    for(const [label,value] of [['Pickup estimate',x.eta+' min'],['On hand',x.stock+' units'],['Stock freshness',x.age+' min ago'],['Catalogue ref',x.id]]){const b=node('div');b.append(node('small',label),node('strong',value));details.append(b)}
    const b=node('button','Draft pickup request'),s=node('p');s.setAttribute('role','status');b.type='button';
-   b.onclick=()=>{const id=[x.id,qty,origin].join(':');if(drafts.some(d=>d.id===id)){s.textContent='This request is already in your drafts.';return} drafts.unshift({id,message:qty+' × '+x.code+' from '+x.vendor+' in '+x.zone+'; estimated pickup '+x.eta+' min from '+origin+'. Confirm availability before collection.'});const kept=save();showDrafts();s.textContent=kept?'Draft saved. Nothing sent.':'Draft kept for this session only.'};
+   b.onclick=()=>{const id=[x.id,qty,origin].join(':');if(drafts.some(d=>d.id===id)){s.textContent='This request is already in your drafts.';return}if(drafts.length>=50){s.textContent='Draft limit reached (50). Remove an older draft before adding another.';return}drafts.unshift({id,message:qty+' × '+x.code+' from '+x.vendor+' in '+x.zone+'; estimated pickup '+x.eta+' min from '+origin+'. Confirm availability before collection.'});const kept=save();showDrafts();s.textContent=kept?'Draft saved. Nothing sent.':'Draft kept for this session only.'};
    card.append(details,b,s);root.append(card)
   });
  }
