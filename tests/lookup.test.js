@@ -5,10 +5,11 @@ const path = require('node:path');
 const vm = require('node:vm');
 
 const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
-const script = html.match(/<script>([\\s\\S]*?)<\\/script>/);
-assert.ok(script, 'index.html must contain the application script');
+const scriptStart = html.indexOf('<script>');
+const scriptEnd = html.indexOf('</script>', scriptStart);
+assert.ok(scriptStart >= 0 && scriptEnd > scriptStart, 'index.html must contain the application script');
 const appModule = { exports: {} };
-vm.runInNewContext(script[1], { module: appModule });
+vm.runInNewContext(html.slice(scriptStart + '<script>'.length, scriptEnd), { module: appModule });
 const { lookup, normalize } = appModule.exports;
 
 test('normalizes whitespace and Unicode dash variants without changing the suffix', () => {
