@@ -5,7 +5,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 
 const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
-const script = html.match(/<script>([\\s\\S]*?)<\\/script>/i)?.[1];
+const script = html.match(/<script>([\s\S]*?)<\/script>/i)?.[1];
 
 assert.ok(script, 'index.html must contain the application script');
 
